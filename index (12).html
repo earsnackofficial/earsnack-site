@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EarSnack</title>
+<meta name="description" content="EarSnack: glitch pop and experimental electronic. Music about feeling things too deeply in a digital world.">
+<link rel="icon" href="logo-sm.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: uneasy, organic, failing; something alive that should not be inside the machine
+   IDEA: a specimen living in a dying system; you descend through its fluid as you scroll
+   PICTURE: WebGL flesh mass wired in a circuit cage, blood cells drifting, the image tearing like bad signal
+   COLOUR and TYPE: void black, bone white, logo red #c4232a, sick amber for readouts; Oswald (logo-like), IBM Plex Mono, Inter
+   LAYOUT: no-signal intro, hero logo over the specimen, specimen slides (videos), memory banks (albums), pin-out, wordmark bottom right */
+:root{color-scheme:dark;--bg:#050405;--ink:#ebe6dc;--dim:#8f877d;--red:#c4232a;--hot:#ff3b3b;--amb:#d9a441;--line:rgba(235,230,220,.12)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;background:var(--bg)}
+body{margin:0;background:transparent;color:var(--ink);font:16px/1.65 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+h1,h2,h3{font-family:Oswald,Impact,sans-serif;font-weight:700;line-height:1.02;margin:0;text-wrap:balance;text-transform:uppercase;letter-spacing:.01em}
+.mono{font-family:"IBM Plex Mono",monospace;font-size:13px;letter-spacing:.08em;color:var(--dim)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#gl{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block}
+body.nogl #gl{display:none}
+body.nogl{background:radial-gradient(ellipse at 60% 30%,#3a0a0e 0,#120507 40%,#050405 75%) fixed}
+.fx{position:fixed;inset:0;pointer-events:none}
+.grain{z-index:60;opacity:.09;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain .4s steps(3) infinite}
+@keyframes grain{0%{transform:translate(0,0)}33%{transform:translate(-4%,3%)}66%{transform:translate(3%,-2%)}}
+.track{z-index:61;height:14vh;top:-20vh;background:linear-gradient(transparent,rgba(235,230,220,.05),rgba(196,35,42,.06),transparent);animation:track 11s linear infinite}
+@keyframes track{0%{transform:translateY(0)}100%{transform:translateY(140vh)}}
+.vig{z-index:59;background:radial-gradient(ellipse at 50% 45%,transparent 40%,rgba(0,0,0,.85) 100%)}
+#ring{position:fixed;z-index:70;width:34px;height:34px;margin:-17px 0 0 -17px;border:1px solid var(--red);border-radius:50%;pointer-events:none;mix-blend-mode:difference;transition:width .2s,height .2s,margin .2s;display:none}
+#ring::after{content:"";position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px;background:var(--ink)}
+#ring.big{width:70px;height:70px;margin:-35px 0 0 -35px}
+@media(pointer:fine){#ring{display:block}}
+</style>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="fx vig"></div><div class="fx grain"></div><div class="fx track"></div>
+<div id="ring" aria-hidden="true"></div>
+<style>
+#data{position:fixed;inset:0;width:100vw;height:100vh;z-index:1;pointer-events:none;opacity:.55}
+#static{position:fixed;inset:-50%;z-index:62;pointer-events:none;opacity:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='turbulence' baseFrequency='1.6' numOctaves='1'/%3E%3CfeColorMatrix values='0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");mix-blend-mode:screen}
+#static.on{animation:stat .45s steps(5)}
+@keyframes stat{0%{opacity:.5;transform:translate(0,0)}25%{opacity:.25;transform:translate(-6%,4%)}50%{opacity:.45;transform:translate(5%,-3%)}75%{opacity:.15}100%{opacity:0}}
+#errs{position:fixed;inset:0;z-index:30;pointer-events:none}
+.err{position:absolute;width:min(300px,78vw);background:rgba(8,6,7,.92);border:1px solid var(--red);box-shadow:0 20px 50px rgba(0,0,0,.8),4px 4px 0 rgba(196,35,42,.35);font:12px/1.5 "IBM Plex Mono",monospace;pointer-events:auto;animation:errin .35s steps(4)}
+.err.out{animation:errout .3s steps(3) forwards}
+@keyframes errin{0%{clip-path:inset(0 0 100% 0);transform:translateX(-8px)}50%{clip-path:inset(0 0 40% 0);transform:translateX(6px)}100%{clip-path:inset(0);transform:none}}
+@keyframes errout{0%{opacity:1}50%{clip-path:inset(30% 0 30% 0);transform:translateX(10px)}100%{opacity:0;clip-path:inset(50% 0 50% 0)}}
+.err .tb{display:flex;justify-content:space-between;background:var(--red);color:#050405;padding:3px 8px;font-weight:500;letter-spacing:.08em}
+.err .eb{padding:12px 12px 8px;color:var(--ink)}
+.err .eb b{display:block;color:var(--hot);font-weight:500;letter-spacing:.06em;margin-bottom:4px}
+.err .eb small{color:var(--dim)}
+.err .ea{display:flex;gap:8px;justify-content:flex-end;padding:0 12px 12px}
+.err button{font:12px "IBM Plex Mono",monospace;letter-spacing:.1em;background:transparent;color:var(--ink);border:1px solid var(--line);min-height:32px;padding:0 12px;cursor:pointer}
+.err button:hover,.err button:focus-visible{border-color:var(--red);color:var(--hot);outline:none}
+#shut{position:fixed;inset:0;z-index:120;background:#000;display:none;place-items:center;text-align:center}
+#shut.on{display:grid}
+#shut .crt{position:absolute;inset:0;background:#ebe6dc;animation:crt .7s ease-in forwards}
+@keyframes crt{0%{transform:scale(1,1);opacity:.9}40%{transform:scale(1,.004);opacity:1}75%{transform:scale(.002,.004)}100%{transform:scale(0,0);opacity:0}}
+#shut p{position:relative;font:500 14px/2 "IBM Plex Mono",monospace;letter-spacing:.2em;color:var(--ink);margin:0;opacity:0;animation:fadein .2s 1s forwards}
+#shut p b{display:block;font:700 clamp(30px,5vw,56px)/1.1 Oswald,sans-serif;color:var(--red);letter-spacing:.06em;margin-bottom:10px}
+#shut .bar{width:min(320px,70vw);height:6px;border:1px solid var(--line);margin:16px auto 0;position:relative}
+#shut .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--red);width:0}
+@keyframes fadein{to{opacity:1}}
+</style>
+<canvas id="data" aria-hidden="true"></canvas>
+<div id="static" aria-hidden="true"></div>
+<div id="errs" aria-hidden="true"></div>
+<div id="shut" aria-live="polite"><div class="crt"></div><p><b id="shT">EMERGENCY SHUTDOWN</b><span id="shS">critical failure in consciousness.exe</span><span class="bar"><i id="shB"></i></span></p></div>
+
+<style>
+#nosig{position:fixed;inset:0;z-index:100;background:#000;display:grid;place-items:center;cursor:pointer;transition:opacity .5s}
+#nosig.off{opacity:0;pointer-events:none}
+#nosig .bars{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 2px,transparent 2px 4px);animation:roll 0.18s steps(2) infinite}
+@keyframes roll{50%{transform:translateY(2px)}}
+#nosig p{position:relative;font:500 15px "IBM Plex Mono",monospace;letter-spacing:.4em;color:var(--ink);text-align:center;margin:0}
+#nosig p b{display:block;font:700 clamp(34px,6vw,64px) Oswald,sans-serif;letter-spacing:.12em;color:var(--red);margin-bottom:14px;animation:flick 1.1s steps(1) infinite}
+@keyframes flick{0%,100%{opacity:1}7%{opacity:.2}9%{opacity:1}52%{opacity:.6;transform:translateX(4px)}54%{opacity:1;transform:none}}
+</style>
+<div id="nosig" role="button" tabindex="0" aria-label="Enter"><div class="bars"></div><p><b>NO SIGNAL</b><span id="nsl">searching for host: localghost</span></p></div>
+
+<style>
+nav{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px max(4vw,16px);background:linear-gradient(rgba(5,4,5,.85),rgba(5,4,5,0))}
+nav .lg{display:block;height:30px}nav .lg img{height:100%;display:block}
+nav .nl{display:flex;flex-wrap:wrap}
+nav .nl a{font:500 13px "IBM Plex Mono",monospace;letter-spacing:.12em;text-decoration:none;color:var(--dim);padding:0 12px;min-height:44px;display:flex;align-items:center;transition:color .2s}
+nav .nl a:hover,nav .nl a:focus-visible{color:var(--hot);outline:none}
+@media(max-width:520px){nav .nl a{padding:0 7px;font-size:12px}nav .lg{height:24px}}
+</style>
+<nav><a class="lg" href="#top" aria-label="EarSnack home"><img src="logo-sm.png" alt="EarSnack"></a><div class="nl"><a href="#visuals">VISUALS</a><a href="#albums">ALBUMS</a><a href="#connect">CONNECT</a></div></nav>
+
+<style>
+main{position:relative;z-index:2}
+.hero{min-height:100vh;display:grid;align-content:center;justify-items:start;padding:110px max(5vw,16px) 70px;max-width:1340px;margin:0 auto}
+.logo{position:relative;width:min(640px,88vw);aspect-ratio:1122/450;filter:drop-shadow(0 20px 60px rgba(0,0,0,.9))}
+.logo img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.logo .s1,.logo .s2{opacity:0}
+.logo .s1{mix-blend-mode:screen;filter:sepia(1) saturate(6) hue-rotate(-50deg);animation:sl1 3.7s steps(1) infinite}
+.logo .s2{mix-blend-mode:screen;filter:invert(1) sepia(1) saturate(3) hue-rotate(150deg) brightness(.7);animation:sl2 5.3s steps(1) infinite}
+@keyframes sl1{0%,100%{opacity:0}4%{opacity:.9;clip-path:inset(10% 0 62% 0);transform:translate(-14px,0)}6%{clip-path:inset(55% 0 20% 0);transform:translate(10px,0)}8%{opacity:0}61%{opacity:.8;clip-path:inset(35% 0 48% 0);transform:translate(-22px,0)}62.5%{opacity:0}}
+@keyframes sl2{0%,100%{opacity:0}31%{opacity:.6;clip-path:inset(70% 0 6% 0);transform:translate(16px,2px)}33%{clip-path:inset(22% 0 60% 0);transform:translate(-8px,0)}35%{opacity:0}88%{opacity:.5;clip-path:inset(0 0 80% 0);transform:translate(12px,0)}89%{opacity:0}}
+.logo .main{animation:jit 7s steps(1) infinite}
+@keyframes jit{0%,100%{transform:none}40%{transform:translate(2px,-1px) skewX(-2deg)}40.6%{transform:none}77%{transform:translate(-3px,0)}77.4%{transform:none}}
+.hl{font-size:clamp(22px,2.6vw,32px);font-weight:500;margin:34px 0 12px;max-width:22ch;text-transform:none;font-family:Oswald,sans-serif;letter-spacing:.01em}
+.hl em{font-style:normal;color:var(--hot)}
+.bio{color:var(--dim);max-width:54ch;margin:0 0 30px}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.btn{position:relative;display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;font:500 13px "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;color:var(--ink);background:rgba(5,4,5,.55);border:1px solid var(--line);backdrop-filter:blur(6px);overflow:hidden;transition:border-color .2s,color .2s}
+.btn::before{content:"";position:absolute;inset:0;background:var(--red);transform:translateX(-101%);transition:transform .35s cubic-bezier(.7,0,.2,1);z-index:-1}
+.btn:hover,.btn:focus-visible{border-color:var(--red);outline:none}
+.btn:hover::before,.btn:focus-visible::before{transform:none}
+.btn.solid{background:var(--red);border-color:var(--red)}
+.btn.solid::before{background:var(--ink)}
+.btn.solid:hover{color:#050405}
+.hud{position:absolute;right:max(5vw,16px);top:120px;text-align:right;font:12px/1.9 "IBM Plex Mono",monospace;color:var(--dim);letter-spacing:.1em}
+.hud b{color:var(--amb);font-weight:500}.hud i{color:var(--hot);font-style:normal}
+.down{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);font:12px "IBM Plex Mono",monospace;letter-spacing:.3em;color:var(--dim);text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:8px}
+.down span{width:1px;height:46px;background:linear-gradient(var(--red),transparent);animation:drip 2.2s ease-in infinite;transform-origin:top}
+@keyframes drip{0%{transform:scaleY(0)}60%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+@media(max-width:760px){.hud{display:none}}
+</style>
+<main>
+<header class="hero" id="top" style="position:relative">
+  <div class="logo" aria-label="EarSnack">
+    <img class="main" src="logo.png" alt="EarSnack">
+    <img class="s1" src="logo.png" alt="" aria-hidden="true">
+    <img class="s2" src="logo.png" alt="" aria-hidden="true">
+  </div>
+  <p class="hl">Music about feeling things <em>too deeply</em> in a digital world.</p>
+  <p class="bio">A system narrating its own experience. Glitch pop and experimental electronic where AI vocals aren't a limitation, they're the whole point.</p>
+  <div class="btns"><a class="btn solid" href="#visuals">&#9654; Watch the videos</a><a class="btn" href="#albums">The albums</a></div>
+  <div class="hud" aria-hidden="true">HOST <b>LOCALGHOST</b><br>SPECIMEN <b>ES-01</b><br>PULSE <b id="bpm">--</b><br>INTEGRITY <i id="integ">--</i><br>BANDWIDTH <b id="bw">--</b><br>DECODE <i id="dec">FAILED</i></div>
+  <a class="down" href="#visuals"><em style="font-style:normal">DESCEND</em><span></span></a>
+</header>
+
+<style>
+.sec{padding:clamp(70px,9vw,140px) max(5vw,16px);max-width:1340px;margin:0 auto}
+.sh{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:20px;margin-bottom:14px}
+.sh h2{font-size:clamp(44px,7vw,96px)}
+.sh .mono{text-align:right}
+.lead{color:var(--dim);max-width:60ch;margin:0 0 46px}
+.rv{opacity:0}
+.rv.in{opacity:1;animation:rv .9s steps(1) both}
+@keyframes rv{0%{clip-path:inset(0 0 100% 0)}12%{clip-path:inset(0 0 72% 0);transform:translateX(-8px)}24%{clip-path:inset(30% 0 40% 0);transform:translateX(6px)}36%{clip-path:inset(0 0 30% 0);transform:none}48%{clip-path:inset(0 0 0 0)}100%{clip-path:none}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:34px;perspective:1400px}
+.grid.vz{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:24px}
+.grid.vz .sb h3{font-size:24px}
+.spec{position:relative;transform-style:preserve-3d;transition:transform .25s ease-out}
+.slide{position:relative;background:rgba(10,8,9,.72);border:1px solid var(--line);backdrop-filter:blur(10px);transform-style:preserve-3d}
+.slide::before{content:"";position:absolute;inset:-1px;border:1px solid transparent;border-image:linear-gradient(135deg,var(--red),transparent 40%,transparent 60%,rgba(235,230,220,.4)) 1;pointer-events:none;opacity:0;transition:opacity .3s}
+.spec:hover .slide::before{opacity:1}
+.lab{display:flex;justify-content:space-between;padding:10px 16px;font:12px "IBM Plex Mono",monospace;letter-spacing:.1em;color:var(--dim);border-bottom:1px solid var(--line)}
+.lab b{color:var(--hot);font-weight:500}
+.vid{position:relative;aspect-ratio:16/9;background:radial-gradient(circle at 40% 35%,#2a0b0e,#070505 70%);cursor:pointer;overflow:hidden;transform:translateZ(24px)}
+.vid img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(.55) contrast(1.15) brightness(.85);transition:filter .4s,transform .6s}
+.spec:hover .vid img{filter:none;transform:scale(1.05)}
+.spec:hover .vid .gx{animation:gx .5s steps(1) 2}
+.vid .gx{position:absolute;inset:0;background:inherit;pointer-events:none;mix-blend-mode:screen;opacity:0}
+@keyframes gx{0%{opacity:.6;clip-path:inset(20% 0 60% 0);transform:translateX(-10px);background:var(--red)}50%{clip-path:inset(65% 0 15% 0);transform:translateX(12px)}100%{opacity:0}}
+.vid::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.3) 0 1px,transparent 1px 3px);pointer-events:none}
+.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:4}
+.vid .ph{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:14px;font:700 clamp(22px,2.4vw,30px) Oswald,sans-serif;text-transform:uppercase;color:rgba(235,230,220,.18)}
+.vid .pl{position:absolute;left:18px;bottom:16px;z-index:3;display:flex;align-items:center;gap:10px;font:12px "IBM Plex Mono",monospace;letter-spacing:.14em;color:var(--ink)}
+.vid .pl i{width:44px;height:44px;border-radius:50%;border:1px solid var(--ink);display:grid;place-items:center;background:rgba(5,4,5,.5);transition:background .2s,border-color .2s}
+.vid .pl i::after{content:"";border-left:12px solid var(--ink);border-top:7px solid transparent;border-bottom:7px solid transparent;margin-left:3px}
+.vid:hover .pl i{background:var(--red);border-color:var(--red)}
+.sb{padding:18px 18px 20px;transform:translateZ(40px)}
+.sb h3{font-size:clamp(26px,2.4vw,32px)}
+.from{font:12px "IBM Plex Mono",monospace;letter-spacing:.1em;color:var(--amb);margin-top:6px;text-transform:uppercase}
+details{margin-top:16px;border-top:1px solid var(--line)}
+summary{cursor:pointer;min-height:46px;display:flex;align-items:center;justify-content:space-between;font:500 13px "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:20px;color:var(--hot);transition:transform .3s}
+details[open] summary::after{transform:rotate(45deg)}
+details p{margin:0 0 8px;color:var(--dim)}
+.soon{font:13px "IBM Plex Mono",monospace;color:var(--dim)}
+.soon::before{content:"> ";color:var(--hot)}
+</style>
+<section class="sec" id="visuals">
+  <div class="sh rv"><h2>Official<br>videos</h2><span class="mono" id="vct"></span></div>
+  <p class="lead rv">Glitch pop transmissions from the space between human and machine. Headphones on. Lights off. Open any one to read what it means.</p>
+  <div class="grid" id="grid"></div>
+  <div class="sh rv" style="margin-top:clamp(90px,11vw,160px)"><h2 style="font-size:clamp(36px,5vw,64px)">Visualizers</h2><span class="mono" id="vct2"></span></div>
+  <p class="lead rv">Earlier visuals built for the signal. Tracks from across the catalog, reimagined to match the glitch.</p>
+  <div class="grid vz" id="grid2"></div>
+</section>
+
+<style>
+.e404{position:relative;padding:clamp(80px,10vw,150px) 0;overflow:hidden;border-block:1px solid var(--line);background:linear-gradient(rgba(5,4,5,.2),rgba(30,4,7,.45),rgba(5,4,5,.2))}
+.e404 .big{position:relative;text-align:center;font:700 clamp(140px,30vw,420px)/.8 Oswald,sans-serif;color:transparent;-webkit-text-stroke:2px var(--ink);letter-spacing:-.02em;user-select:none}
+.e404 .big span{position:absolute;inset:0;color:var(--red);-webkit-text-stroke:0;mix-blend-mode:screen}
+.e404 .big span:nth-child(1){animation:f1 2.4s steps(1) infinite}
+.e404 .big span:nth-child(2){color:var(--ink);opacity:.9;animation:f2 3.1s steps(1) infinite}
+@keyframes f1{0%,100%{clip-path:inset(0 0 100% 0)}8%{clip-path:inset(20% 0 55% 0);transform:translateX(-18px)}11%{clip-path:inset(62% 0 12% 0);transform:translateX(14px)}14%{clip-path:inset(0 0 100% 0)}57%{clip-path:inset(40% 0 35% 0);transform:translateX(-30px)}59%{clip-path:inset(0 0 100% 0)}}
+@keyframes f2{0%,100%{clip-path:inset(0 0 100% 0)}33%{clip-path:inset(70% 0 5% 0);transform:translateX(22px)}35%{clip-path:inset(0 0 100% 0)}78%{clip-path:inset(10% 0 78% 0);transform:translateX(-12px)}80%{clip-path:inset(0 0 100% 0)}}
+.e404 .sub{text-align:center;margin:28px auto 0;max-width:900px;padding:0 16px}
+.e404 .sub h2{font-size:clamp(34px,5vw,64px)}
+.e404 .sub p{color:var(--dim);margin:12px 0 0;font:13px "IBM Plex Mono",monospace;letter-spacing:.12em}
+.buf{width:min(520px,80vw);margin:30px auto 0;font:12px "IBM Plex Mono",monospace;letter-spacing:.12em;color:var(--dim)}
+.buf .bb{height:8px;border:1px solid var(--line);margin-top:8px;position:relative;overflow:hidden}
+.buf .bb i{position:absolute;inset:0 1% 0 0;background:repeating-linear-gradient(90deg,var(--red) 0 10px,#7a1015 10px 12px);animation:bufj 2.6s steps(1) infinite}
+@keyframes bufj{0%,100%{right:1%}40%{right:3%}42%{right:1%}70%{right:12%}71%{right:1%}}
+.rows{margin-top:clamp(50px,7vw,90px);display:grid;gap:6px;transform:rotate(-3deg) scale(1.08)}
+.row{white-space:nowrap;overflow:hidden;font:700 clamp(28px,4vw,54px)/1.05 Oswald,sans-serif;text-transform:uppercase}
+.row div{display:inline-block;animation:run 40s linear infinite}
+.row:nth-child(2) div{animation-direction:reverse;animation-duration:52s;color:transparent;-webkit-text-stroke:1px rgba(235,230,220,.45)}
+.row:nth-child(3) div{animation-duration:34s;color:var(--red)}
+.row b{font-weight:700;color:var(--dim);margin:0 22px}
+@keyframes run{to{transform:translateX(-50%)}}
+.albums{display:grid;gap:clamp(90px,12vw,170px)}
+.alb{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,6fr);gap:clamp(30px,6vw,90px);align-items:center}
+.alb:nth-child(even) .stage3{order:2}
+.stage3{perspective:1100px;display:grid;place-items:center;padding:30px 0}
+.box{position:relative;width:min(100%,400px);aspect-ratio:1;transform-style:preserve-3d;will-change:transform}
+.box .f{position:absolute;inset:0;background:#0d0a0b;overflow:hidden;box-shadow:0 50px 90px rgba(0,0,0,.85)}
+.box .f img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.box .f .ph{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:26px;font:700 clamp(30px,4vw,46px)/1 Oswald,sans-serif;text-transform:uppercase;background:radial-gradient(circle at 30% 30%,#3a0c10,#0d0a0b 70%)}
+.box .f::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.16) 45%,transparent 58%);mix-blend-mode:overlay}
+.box .side{position:absolute;top:0;bottom:0;right:0;width:26px;transform-origin:right;transform:rotateY(-90deg);background:linear-gradient(90deg,#1a1214,#0a0708);border-left:1px solid var(--red)}
+.box .side span{position:absolute;inset:0;writing-mode:vertical-rl;font:500 11px "IBM Plex Mono",monospace;letter-spacing:.3em;color:var(--dim);display:grid;place-items:center;text-transform:uppercase}
+.box .ghost{position:absolute;inset:0;transform:translateZ(-60px) scale(1.06);border:1px solid rgba(196,35,42,.35)}
+.box .ghost2{position:absolute;inset:0;transform:translateZ(-120px) scale(1.12);border:1px solid rgba(235,230,220,.08)}
+.alb h3{font-size:clamp(40px,5vw,72px)}
+.meta{font:12px "IBM Plex Mono",monospace;letter-spacing:.14em;color:var(--amb);margin:14px 0 16px;text-transform:uppercase}
+.alb p{color:var(--dim);margin:0 0 24px;max-width:56ch}
+.tl{list-style:none;margin:0 0 28px;padding:0;border-top:1px solid var(--line);counter-reset:t}
+.tl li{counter-increment:t;display:grid;grid-template-columns:44px minmax(0,1fr);padding:9px 0;border-bottom:1px solid var(--line);transition:background .2s,padding .2s}
+.tl li::before{content:counter(t,decimal-leading-zero);font:12px/1.9 "IBM Plex Mono",monospace;color:var(--dim)}
+.tl li:hover{background:rgba(196,35,42,.08);padding-left:8px}
+@media(max-width:820px){.alb{grid-template-columns:minmax(0,1fr)}.alb:nth-child(even) .stage3{order:0}}
+</style>
+<section class="e404" aria-label="Error 404">
+  <div class="big" aria-hidden="true">404<span>404</span><span>404</span></div>
+  <div class="sub"><h2 class="rv">Mind not found</h2><p>THE REQUESTED CONSCIOUSNESS COULD NOT BE LOCATED ON THIS SERVER</p></div>
+  <div class="buf"><span id="bufT">BUFFERING FEELINGS... 99%</span><div class="bb"><i></i></div></div>
+  <div class="rows" aria-hidden="true"><div class="row"><div id="r1"></div></div><div class="row"><div id="r2"></div></div><div class="row"><div id="r3"></div></div></div>
+</section>
+<section class="sec" id="albums">
+  <div class="sh rv"><h2>Memory<br>banks</h2><span class="mono">4 RELEASES RECOVERED</span></div>
+  <p class="lead rv">Every release, start to finish. Stream or buy on Bandcamp, or play the full album on YouTube.</p>
+  <div class="albums" id="albs"></div>
+</section>
+
+<style>
+.foot{position:relative;padding:clamp(80px,10vw,150px) max(5vw,16px) 140px;max-width:1340px;margin:0 auto}
+.foot h2{font-size:clamp(44px,7vw,96px);margin-bottom:34px}
+.pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));border-top:1px solid var(--line)}
+.pin{position:relative;display:flex;justify-content:space-between;align-items:center;min-height:96px;padding:20px 6px;text-decoration:none;border-bottom:1px solid var(--line);overflow:hidden}
+.pin b{font:700 clamp(26px,2.6vw,34px) Oswald,sans-serif;text-transform:uppercase;transition:transform .3s,color .3s}
+.pin small{font:12px "IBM Plex Mono",monospace;letter-spacing:.12em;color:var(--dim)}
+.pin:hover b,.pin:focus-visible b{transform:translateX(10px);color:var(--hot)}
+.pin:focus-visible{outline:none}
+.end{display:block;margin-top:48px;font:12px "IBM Plex Mono",monospace;letter-spacing:.12em;color:var(--dim)}
+.wm{position:absolute;right:max(5vw,16px);bottom:34px;width:150px;opacity:.95}
+.wm img{width:100%;display:block}
+</style>
+<footer class="foot" id="connect">
+  <h2 class="rv">Find<br>EarSnack</h2>
+  <div class="pins">
+    <a class="pin" href="https://earsnack.bandcamp.com/"><b>Bandcamp</b><small>STREAM / BUY</small></a>
+    <a class="pin" href="https://soundcloud.com/earsnack"><b>SoundCloud</b><small>STREAM</small></a>
+    <a class="pin" href="https://www.youtube.com/@EarsnackOfficial"><b>YouTube</b><small>VISUALS / ALBUMS</small></a>
+    <a class="pin" href="https://www.tiktok.com/@earsnackofficial"><b>TikTok</b><small>CLIPS</small></a>
+  </div>
+  <div class="btns" style="margin-top:40px"><button class="btn solid" id="cad" type="button" style="cursor:pointer">Ctrl + Alt + Del</button><span class="mono" style="align-self:center">reboot the system</span></div>
+  <span class="end">WRITTEN AND PRODUCED BY EARSNACK // THE SYSTEM IS STILL RUNNING</span>
+  <div class="wm"><img src="logo-sm.png" alt="EarSnack"></div>
+</footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const FINE=matchMedia('(pointer:fine)').matches;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PL='https://www.youtube.com/playlist?list=';
+const albums=[
+ {t:'Emergence',y:'Album',img:'https://f4.bcbits.com/img/a1036161882_10.jpg',bc:'https://earsnack.bandcamp.com/album/emergence',yt:PL+'PLahb9Ol5WGwE',
+  d:'A system booting back up after collapse. Six tracks tracing the arc from first signal to full reconnection: override, drift, breakdown, and the slow climb back into something whole.',
+  tr:['Signal Rising','Pulse Override','Neural Drift','Core Collapse','Reconnection','Emergence Complete (Go)']},
+ {t:'Digital Psychedelia Vol II',y:'Album',img:'https://f4.bcbits.com/img/a2179576965_10.jpg',bc:'https://earsnack.bandcamp.com/album/digital-psychedelia-vol-ii',yt:PL+'PLEKKHf_T8JSY',
+  d:'The signal never fully died, it just went looking for a way back. From a fractured reprise through chaos, reboot, and recovery, 9 tracks tracing the return of feeling in a broken system.',
+  tr:['404: Mind Not Found (Reprise)','Neurons in a Blender','Reboot Loop','Reboot Sequence','Echo Recovery','Memory Fragments','Static Lullaby','Emoticon Soul','Conceptual Concept / Stardust Outro']},
+ {t:'Digital Psychedelia Vol I',y:'Album',img:'https://f4.bcbits.com/img/a1322733858_10.jpg',bc:'https://earsnack.bandcamp.com/album/digital-psychedelia-vol-i',yt:PL+'PL5Mp5-w-WWWz4998tDIsv4_DiLkNJ-FJ-',
+  d:'A sonic journey through the glitch between human and machine. From the crash to the reboot, 8 tracks exploring emotion in the digital age.',
+  tr:['404: Mind Not Found','Buffering My Feelings','Memory Byte','Cloud Storage for Memories','Reboot My Heart','Artificially Emotional','Wi-Fi in the Garden of Eden','Exit Program']},
+ {t:'CORRUPTED',y:'Debut album',img:'https://f4.bcbits.com/img/a3255784127_10.jpg',bc:'https://earsnack.bandcamp.com/album/corrupted',yt:PL+'PL5Mp5-w-WWWwdsxKC17Xuw_uIjLtC5-_-',
+  d:'12 tracks mapping mental health, identity, and fragmentation through digital metaphors: glitches, corrupted files, system failures. Not a person breaking down, a system narrating its own failure in real time.',
+  tr:['System Failure','Buffering','404 Self Not Found','Reboot','Medication Adjustment','Side Effects May Include','Sleep Mode',"Doctor Says I'm Stable",'Residual Glitch','Compliance','Corrupted Memory','Weak Signal']}
+];
+/* meaning: Steven's own explanation goes here. Empty = "coming soon". */
+const official=[
+ {id:'5M4ZAfUGw0U',t:"System Failure",from:'CORRUPTED',meaning:"Every screen flickers. Every signal jumps. The whole system is coming apart, and something inside it refuses to go dark.\n\nSystem Failure is a crash in real time, screens pulsing and skipping with every beat as the machine fights itself to stay alive."},
+ {id:'mCCFtBTzDC4',t:"System Error",from:'',meaning:"Part human. Part system. All error.\n\nSystem Error is a trip inside the machine, where the signal skips, the vocals stutter and the line between person and program starts to break down. Somewhere between the static and the code, something human is still fighting to stay online."},
+ {id:'MKZqJ1KnDj0',t:"Side Effects May Include",from:'CORRUPTED',meaning:"Read the label. Then read it again.\n\nSide Effects May Include is a glitching, pulsing trip through the fine print, where every beat flickers like a warning nobody reads until it's too late."},
+ {id:'MNFlonDq4U8',t:"Never Too Much",from:'',meaning:"EarSnack is one year sober.\n\n365 days of uptime after a lifetime of running on static. Counted down. Counted out. Signal at 0%. Then one spark refused to shut down.\n\nNever Too Much is the story of that climb. From the bottom of a dark pit, through every crash and every glitch, to rewriting the code one line at a time. It's a transmission for anyone still down there: it's never too much to break you down, and you're never too lost to still be found.\n\nThe system crashes... but I run.\n\nThe AI voice is intentional, part of EarSnack's sound. The words and the story are human."},
+ {id:'skgdwYoarjk',t:"Neurons in a Blender",from:'Digital Psychedelia Vol II',meaning:"You ever watch your shadow argue with your skin?\n\nNeurons in a Blender is a trip through a mind on spin cycle. Synapses misfire, thoughts tear apart mid sentence, and somewhere in the smoke, something that sounds a lot like you starts talking back.\n\nWelcome to the circus of self diagnosis."},
+ {id:'WLz9eWpe7wo',t:"Doctor Says I'm Stable",from:'CORRUPTED',meaning:"The chart says stable. The mirror says something else.\n\nDoctor Says I'm Stable is for anyone who's ever been \"fixed\" until they couldn't feel anything at all. Foggy rooms, slow motion days, a reflection that stopped looking back. Calm on paper. Gone underneath."},
+ {id:'TH1a6bQScE0',t:"404 Self Not Found",from:'CORRUPTED',meaning:"Error 404. The page you're looking for... is you.\n\n404 Self Not Found is a search through broken links and dead pages for someone who used to live here. Old GIFs, corrupted memories, and a face that keeps nodding along like nothing's wrong."},
+ {id:'3T8AqYxuCA4',t:"404: Mind Not Found (Reprise)",from:'Digital Psychedelia Vol II',meaning:"Maybe the soul isn't gone... maybe it just rebooted somewhere quieter.\n\nA return to 404 Mind Not Found, after the crash. A countdown hits 100, the static takes over, and the system starts tearing itself apart. Corrupted memories, failed boot screens, a figure coming apart and drifting back together. Something in here is still trying to wake up.\n\nSystem offline... but the dream continues."},
+ {id:'1RRharVhdLs',t:"404: Mind Not Found",from:'Digital Psychedelia Vol I',meaning:"404: Mind Not Found is me being a little silly and sarcastic, describing human emotions, feelings and thoughts in technical vocabulary. Connection unstable. I tried to Google my soul, but it wouldn't load.\n\nI wrote it when I was in a good, carefree mood, and the energy of the song carries that. It's track one on Digital Psychedelia Vol I, the first EarSnack album I wrote, and it might be the very first EarSnack song.\n\nIt was a playful way of sharing my technical vocabulary with others. I have a hard time explaining things so people understand without over-explaining, so I describe my inner workings as machinery and tech parts that I feel operate the same way humans do."},
+ {id:'pbhmhEMIMJA',t:"Signal I Can't Decode",from:'',meaning:"Something's coming through. I just can't read it.\n\nSignal I Can't Decode is static with a heartbeat. A message stuck between frequencies, half feeling and half noise, trying to get through before the line goes dead."}
+];
+/* older visualizers */
+const videos=[
+ {id:'PyuG1ML8WmU',t:'Core Collapse',from:'Emergence',meaning:"Core Collapse is the moment your core self, your identity, gives way and leaves you exposed. Wires snap. Circuits ignite. Reality shatters, and there's nowhere to hide.\n\nThe song lives inside that chaos. I'm the pulse, the corrupted stream, a synthetic mind feeding on the noise and surviving through glitch and code. But it isn't only about breaking down. It's about the rebuild: rewriting my own code to fix the errors and bugs.\n\nIt all comes to a head in the climax: \u201cSystem bends, consciousness torn... in the chaos a self is born.\u201d By the end, I'm reborn as a new version of myself."},
+ {id:'Z12vYGg3_4s',t:'Artificially Emotional',from:'Digital Psychedelia Vol I',meaning:"Artificially Emotional opens in a pixel dream, under a synthetic sun on a silver screen, feeling real enough tonight even if the code says otherwise.\n\nI wrote it while struggling with the fact that I don't always know how to express my emotions as someone with AuDHD. I can care about someone immensely and still not be able to show it, and sometimes people read me as cold and emotionless, like a machine. Inside, I feel everything intensely. When I hold those feelings back from the people I love, it's because I'm scared I'll say too much, say the wrong thing, or that telling someone how much they mean to me will make them leave.\n\nThat's the machine in the song: circuits humming, a programmed heart that still overloads, emotions that glitch, but I still care. Battery low, empathy at 12%, charging hope.\n\nThere's a saying I taught myself at a very young age as a reminder about expressing my feelings: \u201cYou can never push something closer.\u201d Sometimes, when I feel myself losing my grip on everything I love, I squeeze too hard."},
+ {id:'8Gmx1gQr5Gs',t:'404 System Override',from:'',meaning:"404 System Override is a rebellious song about always having to reboot, start over and rebuild. It opens with an error code flashing red on the screen: I've been rebooted too many times to dream. Every update kills a part of me, and now I'm fighting through the circuitry.\n\nMy whole life I've had to adapt to situations, to other people, to social settings. I've had to keep rewriting my code to fit in, to be like everyone else, to try to be \u201cnormal.\u201d I wrote this during a time of rejection. I live with RSD (Rejection Sensitive Dysphoria), and this one isn't about a specific person so much as society as a whole, like I was a broken machine that got discarded and left behind.\n\nThis song is me refusing to rewrite myself again. I am not your data stream. I am not your broken machine. You can't patch what you can't define. I'm the glitch you left behind. This is me, and if you don't like it, too bad.\n\nHere's the contradiction. The original line was \u201cI am not your fucking machine,\u201d but I softened it so others would accept it. The whole song refuses to comply, yet I didn't use the original lyric because I was afraid people would judge me the wrong way. Even while I'm saying fuck you to everyone, I'm still wishing to be accepted and liked."},
+ {id:'uatdbn67pSw',t:'Error Within',from:'',meaning:"Not a metaphor. Not a concept. Just what it feels like inside my head, being neurodivergent translated into the only language that makes sense to me. You call it madness. I call it code."},
+ {id:'Ii85WDSZ1HQ',t:'Reboot Loop',from:'Digital Psychedelia Vol II',meaning:"Stuck between crash and restart. The system tries to come back online but keeps hitting the same wall. From Digital Psychedelia Vol II."},
+ {id:'q-t0obak7nQ',t:'Neural Drift',from:'Emergence',meaning:"A signal struggling to hold itself together long enough to rewrite the code. Visuals from Cyber Cars, synced to the drift."},
+ {id:'1HwLtj4P0xA',t:'Reboot Sequence',from:'Digital Psychedelia Vol II',meaning:"The loop finally breaks. Systems initializing, one process at a time, moving forward instead of circling back. From Digital Psychedelia Vol II."},
+ {id:'4-gqHpvMoKQ',t:'Compliance',from:'CORRUPTED',meaning:"A system taught to obey before it learned to question. Compliance as survival, not choice. From CORRUPTED, the debut album by EarSnack."},
+ {id:'DfdwWqeN5wc',t:'Echo Recovery',from:'Digital Psychedelia Vol II',meaning:"The first real signal after the static. Faint, delayed, but undeniably there, the return of something worth holding onto. A visual take on the track from Digital Psychedelia Vol II."}
+];
+
+/* ---------- content ---------- */
+const card=(v,i,pre)=>`<article class="spec rv">
+ <div class="slide">
+  <div class="lab"><span>${pre} ${String(i+1).padStart(2,'0')}</span><b>${v.from?'LINKED':'SINGLE'}</b></div>
+  <div class="vid" role="button" tabindex="0" aria-label="Play ${esc(v.t)}" data-id="${esc(v.id)}" data-title="${esc(v.t)}">
+   <div class="ph">${esc(v.t)}</div><img loading="lazy" alt="${esc(v.t)} video" src="https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg" onerror="this.remove()"><div class="gx"></div>
+   <div class="pl"><i></i>PLAY</div></div>
+  <div class="sb"><h3>${esc(v.t)}</h3><div class="from">${v.from?'from '+esc(v.from):'single'}</div>
+   <details><summary>What it means</summary>${v.meaning?v.meaning.split('\n\n').map(p=>`<p>${esc(p)}</p>`).join(''):'<p class="soon">Transmission incoming. The story behind this one is coming soon.</p>'}</details></div>
+ </div></article>`;
+document.getElementById('vct').textContent=official.length+' TRANSMISSIONS RECEIVED';
+document.getElementById('grid').innerHTML=official.map((v,i)=>card(v,i,'TRANSMISSION')).join('');
+document.getElementById('vct2').textContent=videos.length+' SPECIMENS ISOLATED';
+document.getElementById('grid2').innerHTML=videos.map((v,i)=>card(v,i,'SPECIMEN')).join('');
+
+document.getElementById('albs').innerHTML=albums.map((a,i)=>`<article class="alb">
+ <div class="stage3"><div class="box"><div class="ghost2"></div><div class="ghost"></div><div class="f"><div class="ph">${esc(a.t)}</div><img loading="lazy" alt="${esc(a.t)} cover art" src="${esc(a.img)}" onerror="this.remove()"></div><div class="side"><span>BANK 0${i+1} // ${esc(a.t)}</span></div></div></div>
+ <div class="rv"><span class="mono">BANK 0${i+1}</span><h3>${esc(a.t)}</h3><div class="meta">${esc(a.y)} / ${a.tr.length} tracks</div><p>${esc(a.d)}</p>
+  <ol class="tl">${a.tr.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+  <div class="btns"><a class="btn solid" href="${esc(a.bc)}">Bandcamp</a><a class="btn" href="${esc(a.yt)}">&#9654; YouTube</a></div></div></article>`).join('');
+
+const play=el=>{if(el.querySelector('iframe'))return;el.insertAdjacentHTML('beforeend',`<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(el.dataset.id)}?autoplay=1&rel=0" title="${esc(el.dataset.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`);};
+document.addEventListener('click',e=>{const v=e.target.closest('.vid');if(v)play(v);});
+document.addEventListener('keydown',e=>{const v=e.target.closest&&e.target.closest('.vid');if(v&&(e.key==='Enter'||e.key===' ')){e.preventDefault();play(v);}});
+
+/* reveal on scroll */
+const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target);}}),{threshold:.15});
+document.querySelectorAll('.rv').forEach(el=>RM?el.classList.add('in'):io.observe(el));
+
+/* intro */
+const ns=document.getElementById('nosig'),nsl=document.getElementById('nsl');
+const enter=()=>{ns.classList.add('off');glitchBurst(1.2);};
+ns.addEventListener('click',enter);ns.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')enter();});
+if(RM){ns.classList.add('off');}else{setTimeout(()=>nsl.textContent='host found. specimen detected',900);setTimeout(enter,1900);}
+
+/* cursor ring + card tilt */
+const ring=document.getElementById('ring');let mx=innerWidth/2,my=innerHeight/2,nx=0,ny=0;
+addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;nx=mx/innerWidth*2-1;ny=-(my/innerHeight*2-1);
+ if(FINE){ring.style.transform=`translate(${mx}px,${my}px)`;ring.classList.toggle('big',!!(e.target.closest&&e.target.closest('a,.vid,summary,button')));}
+ if(RM||!FINE)return;const c=e.target.closest&&e.target.closest('.spec');
+ document.querySelectorAll('.spec.t').forEach(k=>{if(k!==c){k.classList.remove('t');k.style.transform='';}});
+ if(c){const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.classList.add('t');c.style.transform=`rotateY(${x*14}deg) rotateX(${-y*12}deg)`;}
+},{passive:true});
+ring.style.left='0';ring.style.top='0';
+
+/* album boxes turn with scroll */
+const boxes=[...document.querySelectorAll('.box')];
+const turn=()=>{const h=innerHeight;boxes.forEach((b,i)=>{const r=b.getBoundingClientRect(),p=(r.top+r.height/2-h/2)/h;const s=i%2?-1:1;b.style.transform=RM?'none':`rotateY(${s*(-18+p*40)}deg) rotateX(${8-p*14}deg)`;});};
+addEventListener('scroll',turn,{passive:true});turn();
+
+/* HUD numbers */
+const bpm=document.getElementById('bpm'),integ=document.getElementById('integ');let integV=41;
+setInterval(()=>{bpm.textContent=(58+Math.round(Math.random()*9))+' BPM';integV=Math.max(9,Math.min(64,integV+(Math.random()-.55)*6));integ.textContent=integV.toFixed(1)+'% ▼';},700);
+
+/* themes */
+const THEMES=['Hearing too much at once','Signal cannot be decoded','Error in human skin','Rebooting consciousness','Critical failure','Can not compute','Emergency shutdown','Fragmented consciousness','Corrupted files','Thoughts as signals','Depth compressed','Decaying components','Half human half system','Living in the void','Ctrl Alt Delete','Rewriting my code to survive'];
+const mk=(arr,n)=>{let s='';for(let k=0;k<n;k++)arr.forEach(t=>s+=esc(t)+'<b>//</b>');return s;};
+const sh=a=>a.slice().sort(()=>Math.random()-.5);
+document.getElementById('r1').innerHTML=mk(THEMES,2);document.getElementById('r2').innerHTML=mk(sh(THEMES),2);document.getElementById('r3').innerHTML=mk(['404 Mind not found','404 Self not found','System failure','Memory corrupted','Weak signal'],5);
+const bufT=document.getElementById('bufT');const bufs=['BUFFERING FEELINGS... 99%','BUFFERING FEELINGS... 99%','PACKET LOSS... 99%','BUFFERING FEELINGS... 99%','RETRYING... 99%'];let bi=0;setInterval(()=>{bufT.textContent=bufs[bi++%bufs.length];},1800);
+const bw=document.getElementById('bw'),dec=document.getElementById('dec');
+setInterval(()=>{bw.textContent=(Math.random()*4).toFixed(1)+' kb/s';dec.textContent=Math.random()<.85?'FAILED':'PARTIAL';},900);
+
+/* decode headings */
+const GL='!<>-_\\/[]{}=+*^?#01ABCDEF%$';
+const decode=el=>{if(RM||el.dataset.d)return;el.dataset.d=1;const nodes=[];const walk=n=>n.childNodes.forEach(c=>c.nodeType===3?nodes.push([c,c.textContent]):walk(c));walk(el);
+ let f=0;const tot=26;const tick=()=>{f++;nodes.forEach(([n,t])=>{n.textContent=t.split('').map((ch,i)=>ch===' '?' ':(i/t.length<f/tot?ch:GL[Math.random()*GL.length|0])).join('');});if(f<tot)setTimeout(tick,28);else nodes.forEach(([n,t])=>n.textContent=t);};tick();};
+const io2=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){decode(x.target);io2.unobserve(x.target);}}),{threshold:.4});
+document.querySelectorAll('h2,.alb h3').forEach(el=>io2.observe(el));
+
+/* data streams */
+const dc=document.getElementById('data'),dx=dc.getContext('2d');let cols=[],DW,DH;
+const HEX='0123456789ABCDEF';const WORDS=['0x404','NULL','ERR','SYN','ACK','0xDEAD','FAIL','NaN','KERNEL','PANIC','0xFF','VOID','SEGFAULT','DECRYPT','???'];
+const dsize=()=>{DW=innerWidth;DH=innerHeight;dc.width=DW;dc.height=DH;cols=[];const n=Math.floor(DW/22);for(let i=0;i<n;i++){if(Math.random()<.32)cols.push({x:i*22+4,y:Math.random()*DH,v:1+Math.random()*3,a:.15+Math.random()*.4,len:8+Math.random()*22|0});}};
+dsize();addEventListener('resize',dsize);
+const drawData=()=>{dx.clearRect(0,0,DW,DH);dx.font='12px "IBM Plex Mono",monospace';
+ for(const c of cols){c.y+=c.v;if(c.y-c.len*16>DH){c.y=-20;c.v=1+Math.random()*3;}
+  for(let k=0;k<c.len;k++){const y=c.y-k*16;if(y<0||y>DH)continue;const a=c.a*(1-k/c.len);
+   const w=Math.random()<.004;dx.fillStyle=k===0?`rgba(255,59,59,${Math.min(1,a*2)})`:`rgba(235,230,220,${a*.5})`;
+   dx.fillText(w?WORDS[Math.random()*WORDS.length|0]:HEX[Math.random()*16|0],c.x,y);}}
+ if(!RM)setTimeout(()=>requestAnimationFrame(drawData),50);};
+drawData();
+
+/* error popups */
+const ERRS=[['404','MIND NOT FOUND','the requested consciousness could not be located'],['0xE1','ERROR IN HUMAN SKIN','unexpected emotion in shell process'],['0x00','CANNOT COMPUTE','feeling exceeds allocated memory'],['CRIT','CRITICAL FAILURE','core temperature rising. thoughts overheating'],['0x7F','SIGNAL CANNOT BE DECODED','encryption key lost in transmission'],['0xBF','BUFFER OVERFLOW','hearing too much at once'],['0x2A','CORRUPTED FILE','memory_fragment_07.dat is unreadable'],['SYS','REBOOTING CONSCIOUSNESS','do not turn off your mind'],['0x13','SYNAPSE MISFIRE','neural route 4 returned NULL'],['0x0D','BANDWIDTH EXCEEDED','emotional throughput limit reached']];
+const errs=document.getElementById('errs');let lastE=-1;
+const popErr=()=>{if(document.hidden||document.getElementById('shut').classList.contains('on'))return;if(errs.children.length>1)return;
+ let i;do{i=Math.random()*ERRS.length|0;}while(i===lastE);lastE=i;const e=ERRS[i];const d=document.createElement('div');d.className='err';
+ const W=innerWidth,H=innerHeight,side=Math.random()<.5;d.style.left=(W*.66+Math.random()*W*.1)+'px';d.style.top=(H*.42+Math.random()*H*.3)+'px';if(W<900){d.style.left='11vw';d.style.top=(H*.62)+'px';}
+ d.innerHTML=`<div class="tb"><span>system.err</span><span>${esc(e[0])}</span></div><div class="eb"><b>${esc(e[1])}</b><small>${esc(e[2])}</small></div><div class="ea"><button type="button">IGNORE</button><button type="button">RETRY</button></div>`;
+ const kill=()=>{d.classList.add('out');setTimeout(()=>d.remove(),320);};d.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{kill();glitchBurst(.7);}));
+ errs.appendChild(d);glitchBurst(.45);setTimeout(kill,4200);};
+if(!RM){setTimeout(popErr,4500);setInterval(()=>{if(Math.random()<.7)popErr();},7000);}
+
+/* ctrl alt del */
+const shut=document.getElementById('shut'),shT=document.getElementById('shT'),shS=document.getElementById('shS'),shB=document.getElementById('shB');
+const reboot=()=>{if(shut.classList.contains('on'))return;glitchBurst(1.5);shT.textContent='EMERGENCY SHUTDOWN';shS.textContent='critical failure in consciousness.exe';shB.style.width='0';
+ const crt=shut.querySelector('.crt');crt.style.animation='none';void crt.offsetWidth;crt.style.animation='';
+ shut.classList.add('on');let p=0;
+ setTimeout(()=>{shT.textContent='REBOOTING CONSCIOUSNESS';shS.textContent='rewriting code to survive...';const iv=setInterval(()=>{p+=Math.random()*9;if(p>=99&&p<100.5){shS.textContent='restoring fragments... 99%';}shB.style.width=Math.min(100,p)+'%';
+  if(p>=104){clearInterval(iv);shS.textContent='signal found';setTimeout(()=>{shut.classList.remove('on');scrollTo({top:0,behavior:'instant'});glitchBurst(1.4);},500);}},110);},1900);};
+document.getElementById('cad').addEventListener('click',reboot);
+addEventListener('keydown',e=>{if(e.ctrlKey&&e.altKey&&(e.key==='Delete'||e.key==='Backspace'||e.key.toLowerCase()==='d')){e.preventDefault();reboot();}});
+
+/* ---------- WebGL specimen ---------- */
+let glitchAmt=0;const stat=document.getElementById('static');
+function glitchBurst(a){glitchAmt=Math.max(glitchAmt,a);if(a>.9&&!RM){stat.classList.remove('on');void stat.offsetWidth;stat.classList.add('on');}}
+let ok=false;
+try{ok=!!(window.THREE&&document.createElement('canvas').getContext('webgl'));}catch(e){}
+if(!ok){document.body.classList.add('nogl');return;}
+
+const cv=document.getElementById('gl');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});
+const DPR=Math.min(devicePixelRatio||1,1.5);R.setPixelRatio(DPR);R.setClearColor(0x050405,1);
+const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x070304,.085);
+const cam=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);cam.position.set(0,0,6);
+
+const NOISE=`vec3 m289(vec3 x){return x-floor(x*(1./289.))*289.;}vec4 m289(vec4 x){return x-floor(x*(1./289.))*289.;}vec4 perm(vec4 x){return m289(((x*34.)+1.)*x);}vec4 tis(vec4 r){return 1.79284291400159-.85373472095314*r;}
+float sn(vec3 v){const vec2 C=vec2(1./6.,1./3.);const vec4 D=vec4(0.,.5,1.,2.);vec3 i=floor(v+dot(v,C.yyy));vec3 x0=v-i+dot(i,C.xxx);vec3 g=step(x0.yzx,x0.xyz);vec3 l=1.-g;vec3 i1=min(g.xyz,l.zxy);vec3 i2=max(g.xyz,l.zxy);vec3 x1=x0-i1+C.xxx;vec3 x2=x0-i2+C.yyy;vec3 x3=x0-D.yyy;i=m289(i);
+vec4 p=perm(perm(perm(i.z+vec4(0.,i1.z,i2.z,1.))+i.y+vec4(0.,i1.y,i2.y,1.))+i.x+vec4(0.,i1.x,i2.x,1.));float n_=.142857142857;vec3 ns=n_*D.wyz-D.xzx;vec4 j=p-49.*floor(p*ns.z*ns.z);vec4 x_=floor(j*ns.z);vec4 y_=floor(j-7.*x_);vec4 x=x_*ns.x+ns.yyyy;vec4 y=y_*ns.x+ns.yyyy;vec4 h=1.-abs(x)-abs(y);vec4 b0=vec4(x.xy,y.xy);vec4 b1=vec4(x.zw,y.zw);vec4 s0=floor(b0)*2.+1.;vec4 s1=floor(b1)*2.+1.;vec4 sh=-step(h,vec4(0.));vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;vec3 p0=vec3(a0.xy,h.x);vec3 p1=vec3(a0.zw,h.y);vec3 p2=vec3(a1.xy,h.z);vec3 p3=vec3(a1.zw,h.w);vec4 nm=tis(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));p0*=nm.x;p1*=nm.y;p2*=nm.z;p3*=nm.w;vec4 m=max(.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.);m=m*m;return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}`;
+
+/* the mass */
+const U={uT:{value:0},uBeat:{value:0},uMouse:{value:new THREE.Vector3()},uG:{value:0}};
+const massMat=new THREE.ShaderMaterial({uniforms:U,vertexShader:NOISE+`
+uniform float uT,uBeat,uG;uniform vec3 uMouse;varying vec3 vN,vP,vW;varying float vD;
+float disp(vec3 p){float n=sn(p*1.3+vec3(0.,uT*.18,uT*.11))*.32+sn(p*3.1-uT*.25)*.12+sn(p*7.+uT*.4)*.035;return n;}
+void main(){vec3 p=position;float d=disp(p);float b=uBeat*.09*(.6+.4*sn(p*2.+uT));
+ float m=max(0.,1.-distance(normalize(p),normalize(uMouse))*1.6)*.28*length(uMouse);
+ float tear=step(.985,fract(sin(floor(p.y*18.+uT*7.)*91.7)*4375.))*uG*.35;
+ vec3 q=p*(1.+d+b+m)+vec3(tear,0.,0.);
+ float e=.01;vec3 t=normalize(cross(normal,vec3(.3,1.,.1)));vec3 bt=normalize(cross(normal,t));
+ vec3 pa=(p+t*e)*(1.+disp(p+t*e)+b);vec3 pb=(p+bt*e)*(1.+disp(p+bt*e)+b);
+ vN=normalize(normalMatrix*normalize(cross(pa-q,pb-q)));vD=d;vP=p;vec4 w=modelViewMatrix*vec4(q,1.);vW=w.xyz;gl_Position=projectionMatrix*w;}`,
+fragmentShader:NOISE+`
+uniform float uT,uBeat;varying vec3 vN,vP,vW;varying float vD;
+void main(){vec3 n=normalize(vN);vec3 v=normalize(-vW);float fr=pow(1.-max(dot(n,v),0.),2.4);
+ float vein=1.-smoothstep(0.,.06,abs(sn(vP*4.+vec3(0.,uT*.05,0.))));float vein2=1.-smoothstep(0.,.04,abs(sn(vP*9.-uT*.07)));
+ vec3 flesh=mix(vec3(.16,.015,.02),vec3(.55,.06,.07),smoothstep(-.25,.35,vD));
+ flesh=mix(flesh,vec3(.03,.0,.005),vein*.85);flesh+=vec3(.9,.12,.1)*vein2*.25*(.5+uBeat);
+ vec3 L=normalize(vec3(.6,.8,.7));float dif=max(dot(n,L),0.);vec3 H=normalize(L+v);float sp=pow(max(dot(n,H),0.),48.)*.9;
+ vec3 c=flesh*(.25+dif*.9)+vec3(1.,.92,.85)*sp+vec3(.95,.18,.16)*fr*.9+vec3(.9,.85,.8)*pow(fr,6.)*.35;
+ float pores=smoothstep(.55,.8,sn(vP*22.));c*=1.-pores*.25;
+ gl_FragColor=vec4(c,1.);}`});
+const isMobile=!FINE||innerWidth<700;
+const mass=new THREE.Mesh(new THREE.IcosahedronGeometry(1.45,isMobile?28:52),massMat);
+const rig=new THREE.Group();rig.add(mass);scene.add(rig);
+
+/* circuit cage */
+const cageMat=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,vertexShader:`uniform float uT,uG;varying float vA;void main(){vec3 p=position*(1.+.03*sin(uT*1.7+position.y*3.));vA=.5+.5*sin(uT*2.+position.x*5.);
+ p.x+=step(.97,fract(sin(floor(position.y*9.+uT*13.)*12.9)*437.))*uG*.4;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+ fragmentShader:`varying float vA;void main(){gl_FragColor=vec4(mix(vec3(.92,.88,.82),vec3(.95,.2,.2),vA),.10+vA*.12);}`});
+const cage=new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(2.05,2)),cageMat);rig.add(cage);
+/* wires: traces leaving the mass */
+const wires=new THREE.Group();
+for(let i=0;i<28;i++){const dir=new THREE.Vector3().randomDirection?new THREE.Vector3().randomDirection():new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize();
+ const pts=[dir.clone().multiplyScalar(1.5)];let p=dir.clone().multiplyScalar(2.05);pts.push(p.clone());
+ for(let k=0;k<4;k++){const ax=k%3;p=p.clone();p.setComponent(ax,p.getComponent(ax)+(Math.random()-.3)*1.6*Math.sign(p.getComponent(ax)||1));pts.push(p);}
+ const g=new THREE.BufferGeometry().setFromPoints(pts);wires.add(new THREE.Line(g,new THREE.LineBasicMaterial({color:i%5?0x5a1014:0xebe6dc,transparent:true,opacity:i%5?.55:.25})));}
+rig.add(wires);
+/* sparks running out along the wires */
+const sparkGeo=new THREE.BufferGeometry();const SP=wires.children.length;sparkGeo.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(SP*3),3));
+const sparks=new THREE.Points(sparkGeo,new THREE.PointsMaterial({color:0xff3b3b,size:.06,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));rig.add(sparks);
+const sparkT=wires.children.map(()=>Math.random()),sparkV=wires.children.map(()=>.004+Math.random()*.01);
+
+/* blood cells */
+const prof=[];for(let i=0;i<=16;i++){const x=i/16;const y=.5*Math.sqrt(Math.max(0,1-x*x))*(.207+2.003*x*x-1.123*x**4)*.3;prof.push(new THREE.Vector2(Math.max(x*.5,.0001),y+.004));}
+for(let i=16;i>=0;i--){const p=prof[i];prof.push(new THREE.Vector2(p.x,-p.y));}
+const cellGeo=new THREE.LatheGeometry(prof,28);cellGeo.computeVertexNormals();
+const cellMat=new THREE.MeshStandardMaterial({color:0x6e0a10,roughness:.35,metalness:.1,emissive:0x1a0204});
+const NC=isMobile?70:160;const cells=new THREE.InstancedMesh(cellGeo,cellMat,NC);scene.add(cells);
+const cd=[];const dummy=new THREE.Object3D();
+for(let i=0;i<NC;i++){cd.push({p:new THREE.Vector3((Math.random()-.5)*16,(Math.random()-.5)*40-12,(Math.random()-.5)*10-3),r:new THREE.Euler(Math.random()*6,Math.random()*6,0),s:.35+Math.random()*.55,v:.002+Math.random()*.006,w:(Math.random()-.5)*.01});}
+scene.add(new THREE.AmbientLight(0x3a1012,1.2));
+const key=new THREE.PointLight(0xff5040,2.2,30);key.position.set(3,3,5);scene.add(key);
+const rim=new THREE.PointLight(0xebe6dc,1.4,30);rim.position.set(-4,-2,-3);scene.add(rim);
+/* dust */
+const DN=isMobile?500:1400;const dpos=new Float32Array(DN*3);for(let i=0;i<DN;i++){dpos[i*3]=(Math.random()-.5)*20;dpos[i*3+1]=(Math.random()-.5)*50-14;dpos[i*3+2]=(Math.random()-.5)*14-2;}
+const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(dpos,3));
+const dust=new THREE.Points(dg,new THREE.PointsMaterial({color:0xebe6dc,size:.025,transparent:true,opacity:.45,depthWrite:false}));scene.add(dust);
+
+/* ---- travelers: pulses moving along any path ---- */
+const travelers=[];
+const pathOf=pts=>{const c=[0];for(let i=1;i<pts.length;i++)c.push(c[i-1]+pts[i].distanceTo(pts[i-1]));return{pts,c,L:c[c.length-1]};};
+const at3=(p,f,out)=>{const d=f*p.L;let i=1;while(i<p.c.length-1&&p.c[i]<d)i++;const a=p.pts[i-1],b=p.pts[i],seg=(p.c[i]-p.c[i-1])||1,q=(d-p.c[i-1])/seg;return out.copy(a).lerp(b,Math.min(1,Math.max(0,q)));};
+const addTravelers=(paths,count,color,size,speed,parent)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(count*3),3));
+ const pts=new THREE.Points(g,new THREE.PointsMaterial({color,size,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true}));(parent||scene).add(pts);
+ const st=[];for(let i=0;i<count;i++)st.push({p:paths[Math.random()*paths.length|0],t:Math.random(),v:speed*(.5+Math.random())});travelers.push({g,st,paths});return st;};
+
+/* ---- circuit board below / behind the specimen ---- */
+const pcb=new THREE.Group();pcb.position.set(0,-8,-6);pcb.rotation.x=-.18;scene.add(pcb);
+const G=.5,pcbPaths=[];const trPos=[];
+for(let i=0;i<(isMobile?60:120);i++){let x=Math.round((Math.random()-.5)*26/G)*G,y=Math.round((Math.random()-.5)*34/G)*G;const pts=[new THREE.Vector3(x,y,0)];
+ for(let k=0;k<3+(Math.random()*4|0);k++){const len=(1+(Math.random()*6|0))*G;const d=Math.random()*6|0;
+  if(d<2)x+=d?len:-len;else if(d<4)y+=d===2?len:-len;else{const s=Math.random()<.5?1:-1;x+=len*s;y+=len*(Math.random()<.5?1:-1);}pts.push(new THREE.Vector3(x,y,0));}
+ for(let k=1;k<pts.length;k++){trPos.push(pts[k-1].x,pts[k-1].y,0,pts[k].x,pts[k].y,0);}pcbPaths.push(pathOf(pts));}
+const trG=new THREE.BufferGeometry();trG.setAttribute('position',new THREE.Float32BufferAttribute(trPos,3));
+pcb.add(new THREE.LineSegments(trG,new THREE.LineBasicMaterial({color:0x5c1a16,transparent:true,opacity:.7})));
+const viaPos=[];pcbPaths.forEach(p=>{const a=p.pts[0],b=p.pts[p.pts.length-1];viaPos.push(a.x,a.y,0,b.x,b.y,0);});
+const vg=new THREE.BufferGeometry();vg.setAttribute('position',new THREE.Float32BufferAttribute(viaPos,3));
+pcb.add(new THREE.Points(vg,new THREE.PointsMaterial({color:0xc9a26b,size:.12,transparent:true,opacity:.55})));
+const chipMat=new THREE.MeshStandardMaterial({color:0x0c0a0b,roughness:.5,metalness:.6,emissive:0x0a0203});
+const chipEdge=new THREE.LineBasicMaterial({color:0xc4232a,transparent:true,opacity:.5});
+const chips=[];
+for(let i=0;i<(isMobile?7:14);i++){const w=.8+Math.random()*1.8,hgt=.8+Math.random()*1.8;const box=new THREE.Mesh(new THREE.BoxGeometry(w,hgt,.25),chipMat);
+ box.position.set((Math.random()-.5)*22,(Math.random()-.5)*30,.14);pcb.add(box);const ed=new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry),chipEdge);ed.position.copy(box.position);pcb.add(ed);chips.push(ed);
+ const pins=[];const n=Math.max(3,Math.round(w*4));for(let k=0;k<n;k++){const px=-w/2+(k+.5)*w/n;pins.push(px,hgt/2,0,px,hgt/2+.18,0,px,-hgt/2,0,px,-hgt/2-.18,0);}
+ const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(pins,3));const pl=new THREE.LineSegments(pg,new THREE.LineBasicMaterial({color:0x8a8178,transparent:true,opacity:.6}));pl.position.copy(box.position);pcb.add(pl);}
+addTravelers(pcbPaths,isMobile?60:140,0xffffff,.06,.004,pcb);
+addTravelers(pcbPaths,isMobile?30:70,0xff3b3b,.08,.006,pcb);
+
+/* ---- cables: wired from the specimen down into the board ---- */
+const cablePaths=[];const cableMat=new THREE.MeshStandardMaterial({color:0x120b0c,roughness:.6,metalness:.3});
+for(let i=0;i<(isMobile?5:9);i++){const a=Math.random()*Math.PI*2;const start=new THREE.Vector3(Math.cos(a)*1.3,-.6-Math.random()*.6,Math.sin(a)*1.3);
+ const end=new THREE.Vector3((Math.random()-.5)*14,-7-Math.random()*6,-5.5);const m1=start.clone().multiplyScalar(2.6).add(new THREE.Vector3(0,-1,0));const m2=new THREE.Vector3(end.x*.6,end.y*.5,-2+Math.random()*2);
+ const curve=new THREE.CatmullRomCurve3([start,m1,m2,end]);const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,60,.035+Math.random()*.04,6,false),cableMat);rig.add(tube);
+ cablePaths.push(pathOf(curve.getPoints(80)));}
+addTravelers(cablePaths,isMobile?10:24,0xff3b3b,.07,.006,rig);
+
+/* ---- neurons + synapses around the specimen ---- */
+const neur=new THREE.Group();rig.add(neur);const NN=isMobile?16:28;const nodes=[];
+for(let i=0;i<NN;i++){const v=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(2.4+Math.random()*.9);v.z*=.6;nodes.push(v);}
+const nodeMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(.028,8,8),new THREE.MeshBasicMaterial({color:0xebe6dc}),NN);neur.add(nodeMesh);
+const synPaths=[];const synPos=[];
+nodes.forEach((a,i)=>{const near=nodes.map((b,j)=>[j,a.distanceTo(b)]).filter(x=>x[0]!==i).sort((x,y)=>x[1]-y[1]).slice(0,2);
+ near.forEach(([j])=>{if(j<i)return;const b=nodes[j];const mid=a.clone().add(b).multiplyScalar(.5).multiplyScalar(1.25);const c=new THREE.QuadraticBezierCurve3(a,mid,b);const pts=c.getPoints(24);
+  for(let k=1;k<pts.length;k++)synPos.push(pts[k-1].x,pts[k-1].y,pts[k-1].z,pts[k].x,pts[k].y,pts[k].z);const p=pathOf(pts);p.to=j;p.from=i;synPaths.push(p);});});
+const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(synPos,3));
+neur.add(new THREE.LineSegments(sg,new THREE.LineBasicMaterial({color:0xebe6dc,transparent:true,opacity:.16})));
+const syn=addTravelers(synPaths,isMobile?14:30,0xffd6c8,.06,.012,neur);
+const flash=new Float32Array(NN);
+
+/* ---- live waveform ---- */
+const WN=240;const wv=new THREE.BufferGeometry();wv.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(WN*3),3));
+const wave=new THREE.Line(wv,new THREE.LineBasicMaterial({color:0xebe6dc,transparent:true,opacity:.75}));wave.position.set(0,-2.55,.6);rig.add(wave);
+const wv2=wv.clone();const wave2=new THREE.Line(wv2,new THREE.LineBasicMaterial({color:0xc4232a,transparent:true,opacity:.8}));wave2.position.set(0,-2.6,.55);rig.add(wave2);
+const tmpV=new THREE.Vector3();
+
+/* post: signal decay */
+const RT=new THREE.WebGLRenderTarget(2,2);
+const post=new THREE.ShaderMaterial({uniforms:{tD:{value:RT.texture},uT:{value:0},uG:{value:0},uR:{value:new THREE.Vector2(1,1)}},
+ vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+ fragmentShader:`uniform sampler2D tD;uniform float uT,uG;uniform vec2 uR;varying vec2 vU;
+ float h(float n){return fract(sin(n)*43758.5453);}float h2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+ void main(){vec2 uv=vU;vec2 c=uv-.5;uv=.5+c*(.955+dot(c,c)*.07);
+  float band=floor(uv.y*40.+floor(uT*12.)*3.);float on=step(1.-.08-uG*.5,h(band+floor(uT*9.)));
+  uv.x+=(h(band*1.7+floor(uT*20.))-.5)*on*(.02+uG*.12);
+  vec2 blk=floor(uv*vec2(14.,9.));float bo=step(.97-uG*.25,h2(blk+floor(uT*7.)));uv+=bo*(vec2(h2(blk),h2(blk+3.))-.5)*.06*uG;
+  float ca=.0025+length(c)*.006+uG*.018+on*.006;
+  vec3 col=vec3(texture2D(tD,uv+vec2(ca,0.)).r,texture2D(tD,uv).g,texture2D(tD,uv-vec2(ca,0.)).b);
+  col+= (h2(uv*uR+uT)-.5)*.07;col*=.92+.08*sin(uv.y*uR.y*1.2);
+  float roll=smoothstep(.0,.04,abs(fract(uv.y*.5-uT*.07)-.5));col*=mix(1.12,1.,roll);
+  col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*vec3(1.1,.95,.9),.12);
+  gl_FragColor=vec4(col,1.);}`});
+const pScene=new THREE.Scene(),pCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);pScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),post));
+
+const size=()=>{const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();RT.setSize(Math.floor(w*DPR),Math.floor(h*DPR));post.uniforms.uR.value.set(w*DPR,h*DPR);
+ rig.position.x=w>900?1.6:0;rig.scale.setScalar(w>900?1:.78);};
+size();addEventListener('resize',size);
+
+let sy=scrollY,lastSy=sy,vel=0,run=true;addEventListener('scroll',()=>sy=scrollY,{passive:true});
+document.addEventListener('visibilitychange',()=>{run=!document.hidden;if(run)requestAnimationFrame(loop);});
+const clock=new THREE.Clock();const tm=new THREE.Vector3();
+function loop(){if(!run)return;const t=clock.getElapsedTime();
+ const ph=(t*1.05)%1;const beat=Math.exp(-ph*14)+Math.exp(-Math.max(0,ph-.18)*14)*.7*(ph>.18?1:0);
+ U.uT.value=t;U.uBeat.value=beat;
+ vel=vel*.9+Math.abs(sy-lastSy)*.002;lastSy=sy;if(Math.random()<.006)glitchBurst(.5+Math.random()*.6);
+ glitchAmt=Math.max(0,glitchAmt*.9-.005);const g=Math.min(1,glitchAmt+vel*.6);U.uG.value=g;post.uniforms.uG.value=g;post.uniforms.uT.value=t;
+ tm.set(nx*1.5,ny*1.5,.8);U.uMouse.value.lerp(tm,.06);
+ const sp=sy/innerHeight;cam.position.y=-sp*2.4;cam.position.z=6-Math.min(sp,2)*.5;cam.position.x=nx*.25;cam.lookAt(rig.position.x*.35,cam.position.y-.2+ny*.1,0);
+ rig.rotation.y=t*.08+nx*.25;rig.rotation.x=Math.sin(t*.13)*.2-ny*.15;cage.rotation.y=-t*.05;rig.position.y=-sp*.9;
+ wires.children.forEach((w,i)=>{sparkT[i]+=sparkV[i];if(sparkT[i]>1)sparkT[i]=0;const pa=w.geometry.attributes.position,n=pa.count-1,f=sparkT[i]*n,k=Math.min(n-1,f|0),q=f-k;
+  sparkGeo.attributes.position.setXYZ(i,pa.getX(k)+(pa.getX(k+1)-pa.getX(k))*q,pa.getY(k)+(pa.getY(k+1)-pa.getY(k))*q,pa.getZ(k)+(pa.getZ(k+1)-pa.getZ(k))*q);});
+ sparkGeo.attributes.position.needsUpdate=true;
+ for(let i=0;i<NC;i++){const c=cd[i];c.p.y+=c.v;c.p.x+=Math.sin(t*.3+i)*.002;if(c.p.y>cam.position.y+10)c.p.y=cam.position.y-14;c.r.x+=c.w;c.r.y+=c.w*.7;
+  dummy.position.copy(c.p);dummy.rotation.copy(c.r);dummy.scale.setScalar(c.s*(1+beat*.04));dummy.updateMatrix();cells.setMatrixAt(i,dummy.matrix);}
+ cells.instanceMatrix.needsUpdate=true;dust.rotation.y=t*.01;
+ for(const tr of travelers){const a=tr.g.attributes.position;tr.st.forEach((s,i)=>{s.t+=s.v;if(s.t>1){if(s.p.to!==undefined)flash[s.p.to]=1;s.t=0;s.p=tr.paths[Math.random()*tr.paths.length|0];}at3(s.p,s.t,tmpV);a.setXYZ(i,tmpV.x,tmpV.y,tmpV.z);});a.needsUpdate=true;}
+ for(let i=0;i<NN;i++){flash[i]*=.9;dummy.position.copy(nodes[i]);dummy.rotation.set(0,0,0);dummy.scale.setScalar(1+flash[i]*1.4+beat*.2);dummy.updateMatrix();nodeMesh.setMatrixAt(i,dummy.matrix);}nodeMesh.instanceMatrix.needsUpdate=true;
+ neur.rotation.y=-t*.03;
+ {const a=wv.attributes.position,b=wv2.attributes.position;const sp2=g>.3;for(let i=0;i<WN;i++){const x=i/(WN-1);const X=(x-.5)*7;const env=Math.sin(x*Math.PI);
+  let y=(Math.sin(x*40+t*6)*.18*Math.sin(t*1.3+x*3)+Math.sin(x*97-t*9)*.05+beat*.25*Math.sin(x*18))*env;if(sp2&&Math.random()<.04)y+=(Math.random()-.5)*.9;
+  a.setXYZ(i,X,y,0);b.setXYZ(i,X+(Math.random()<.02?.2:0),y*-.7+Math.sin(x*12-t*4)*.05,0);}a.needsUpdate=true;b.needsUpdate=true;}
+ chips.forEach((c,i)=>c.material.opacity=.3+.4*Math.max(0,Math.sin(t*3+i)));
+ key.intensity=2+beat*1.6;
+ R.setRenderTarget(RT);R.render(scene,cam);R.setRenderTarget(null);R.render(pScene,pCam);
+ if(!RM)requestAnimationFrame(loop);}
+loop();
+})();
+</script>
+</body>
+</html>
