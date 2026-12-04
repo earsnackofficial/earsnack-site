@@ -17,7 +17,7 @@
    LAYOUT: no-signal intro, hero logo over the specimen, specimen slides (videos), memory banks (albums), pin-out, wordmark bottom right */
 :root{color-scheme:dark;--bg:#050405;--ink:#ebe6dc;--dim:#8f877d;--red:#c4232a;--hot:#ff3b3b;--amb:#d9a441;--line:rgba(235,230,220,.12)}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;background:var(--bg)}
+html{scroll-behavior:smooth;background:var(--bg);overflow-x:hidden}
 body{margin:0;background:transparent;color:var(--ink);font:16px/1.65 Inter,system-ui,sans-serif;overflow-x:clip}
 a{color:inherit}
 h1,h2,h3{font-family:Oswald,Impact,sans-serif;font-weight:700;line-height:1.02;margin:0;text-wrap:balance;text-transform:uppercase;letter-spacing:.01em}
@@ -32,7 +32,7 @@ h1,h2,h3{font-family:Oswald,Impact,sans-serif;font-weight:700;line-height:1.02;m
 body.nogl #gl{display:none}
 body.nogl{background:radial-gradient(ellipse at 60% 30%,#3a0a0e 0,#120507 40%,#050405 75%) fixed}
 .fx{position:fixed;inset:0;pointer-events:none}
-.grain{z-index:60;opacity:.09;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain .4s steps(3) infinite}
+.grain{z-index:60;inset:-10%;opacity:.09;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain .4s steps(3) infinite}
 @keyframes grain{0%{transform:translate(0,0)}33%{transform:translate(-4%,3%)}66%{transform:translate(3%,-2%)}}
 .track{z-index:61;height:14vh;top:-20vh;background:linear-gradient(transparent,rgba(235,230,220,.05),rgba(196,35,42,.06),transparent);animation:track 11s linear infinite}
 @keyframes track{0%{transform:translateY(0)}100%{transform:translateY(140vh)}}
@@ -47,9 +47,9 @@ body.nogl{background:radial-gradient(ellipse at 60% 30%,#3a0a0e 0,#120507 40%,#0
 <div id="ring" aria-hidden="true"></div>
 <style>
 #data{position:fixed;inset:0;width:100vw;height:100vh;z-index:1;pointer-events:none;opacity:.55}
-#static{position:fixed;inset:-50%;z-index:62;pointer-events:none;opacity:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='turbulence' baseFrequency='1.6' numOctaves='1'/%3E%3CfeColorMatrix values='0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");mix-blend-mode:screen}
+#static{position:fixed;inset:0;overflow:hidden;z-index:62;pointer-events:none;opacity:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='turbulence' baseFrequency='1.6' numOctaves='1'/%3E%3CfeColorMatrix values='0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");mix-blend-mode:screen}
 #static.on{animation:stat .45s steps(5)}
-@keyframes stat{0%{opacity:.5;transform:translate(0,0)}25%{opacity:.25;transform:translate(-6%,4%)}50%{opacity:.45;transform:translate(5%,-3%)}75%{opacity:.15}100%{opacity:0}}
+@keyframes stat{0%{opacity:.5;background-position:0 0}25%{opacity:.25;background-position:-40px 30px}50%{opacity:.45;background-position:35px -20px}75%{opacity:.15}100%{opacity:0}}
 #errs{position:fixed;inset:0;z-index:30;pointer-events:none}
 .err{position:absolute;width:min(300px,78vw);background:rgba(8,6,7,.92);border:1px solid var(--red);box-shadow:0 20px 50px rgba(0,0,0,.8),4px 4px 0 rgba(196,35,42,.35);font:12px/1.5 "IBM Plex Mono",monospace;pointer-events:auto;animation:errin .35s steps(4)}
 .err.out{animation:errout .3s steps(3) forwards}
@@ -270,13 +270,52 @@ details p{margin:0 0 8px;color:var(--dim)}
     <a class="pin" href="https://soundcloud.com/earsnack"><b>SoundCloud</b><small>STREAM</small></a>
     <a class="pin" href="https://www.youtube.com/@EarsnackOfficial"><b>YouTube</b><small>VISUALS / ALBUMS</small></a>
     <a class="pin" href="https://www.tiktok.com/@earsnackofficial"><b>TikTok</b><small>CLIPS</small></a>
+    <button class="pin lock" type="button" id="r18" aria-haspopup="dialog"><b>Restricted</b><small>18+ / LOCKED FILE</small></button>
   </div>
   <div class="btns" style="margin-top:40px"><button class="btn solid" id="cad" type="button" style="cursor:pointer">Ctrl + Alt + Del</button><span class="mono" style="align-self:center">reboot the system</span></div>
   <span class="end">WRITTEN AND PRODUCED BY EARSNACK // THE SYSTEM IS STILL RUNNING</span>
   <div class="wm"><img src="logo-sm.png" alt="EarSnack"></div>
 </footer>
+<style>
+.pin.lock{font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px solid var(--line);width:100%;text-align:left;cursor:pointer}
+.pin.lock b{color:var(--dim)}.pin.lock small{color:var(--hot)}
+.pin.lock:hover b,.pin.lock:focus-visible b{color:var(--hot)}
+#gate{position:fixed;inset:0;z-index:110;display:none;place-items:center;padding:16px;background:rgba(3,2,3,.88);backdrop-filter:blur(6px)}
+#gate.on{display:grid}
+#gate .box{width:min(460px,100%);background:#0b0809;border:1px solid var(--red);box-shadow:0 30px 80px rgba(0,0,0,.9),6px 6px 0 rgba(196,35,42,.3);animation:errin .35s steps(4)}
+#gate .tb{display:flex;justify-content:space-between;background:var(--red);color:#050405;padding:6px 12px;font:500 12px "IBM Plex Mono",monospace;letter-spacing:.1em}
+#gate .bd{padding:22px 22px 8px}
+#gate h3{font-size:clamp(28px,6vw,38px);color:var(--ink)}
+#gate p{color:var(--dim);margin:12px 0 0;font-size:15px}
+#gate .ac{display:flex;flex-wrap:wrap;gap:10px;padding:20px 22px 22px}
+#gate .ac .btn{cursor:pointer}
+</style>
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gT">
+ <div class="box">
+  <div class="tb"><span>access_control.sys</span><span>18+</span></div>
+  <div class="bd"><h3 id="gT">Access restricted</h3>
+   <p>This link leaves the site and opens EarSnack's Fansly page, which contains <b style="color:var(--ink)">adult content: explicit photos and videos</b>.</p>
+   <p>You must be 18 or older to continue.</p></div>
+  <div class="ac"><a class="btn solid" id="gOk" href="https://fansly.com/EarSnack" target="_blank" rel="noopener noreferrer">I'm 18+, continue</a><button class="btn" type="button" id="gNo">Go back</button></div>
+ </div>
+</div>
 </main>
 
+<style>
+@media(max-width:640px){
+ nav{padding:10px 12px}
+ nav .nl a{font-size:11px;letter-spacing:.06em;padding:0 6px}
+ .sh{grid-template-columns:minmax(0,1fr);gap:6px}
+ .sh .mono{text-align:left}
+ #data{opacity:.22}
+ .hero{padding-top:90px;background:linear-gradient(rgba(5,4,5,0) 0%,rgba(5,4,5,.15) 35%,rgba(5,4,5,.78) 55%,rgba(5,4,5,.85) 100%)}
+ .hl,.bio{text-shadow:0 2px 12px rgba(0,0,0,.95)}
+ .bio{color:#b9b1a6}
+ .err{left:12px!important;right:12px;top:auto!important;bottom:14px;width:auto;font-size:11px}
+ .err .eb{padding:8px 10px 4px}.err .ea{padding:0 10px 8px}
+ .err button{min-height:30px;padding:0 10px}
+}
+</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (()=>{
@@ -410,7 +449,7 @@ drawData();
 /* error popups */
 const ERRS=[['404','MIND NOT FOUND','the requested consciousness could not be located'],['0xE1','ERROR IN HUMAN SKIN','unexpected emotion in shell process'],['0x00','CANNOT COMPUTE','feeling exceeds allocated memory'],['CRIT','CRITICAL FAILURE','core temperature rising. thoughts overheating'],['0x7F','SIGNAL CANNOT BE DECODED','encryption key lost in transmission'],['0xBF','BUFFER OVERFLOW','hearing too much at once'],['0x2A','CORRUPTED FILE','memory_fragment_07.dat is unreadable'],['SYS','REBOOTING CONSCIOUSNESS','do not turn off your mind'],['0x13','SYNAPSE MISFIRE','neural route 4 returned NULL'],['0x0D','BANDWIDTH EXCEEDED','emotional throughput limit reached']];
 const errs=document.getElementById('errs');let lastE=-1;
-const popErr=()=>{if(document.hidden||document.getElementById('shut').classList.contains('on'))return;if(errs.children.length>1)return;
+const popErr=()=>{if(document.hidden||document.getElementById('shut').classList.contains('on'))return;if(errs.children.length>(innerWidth<640?0:1))return;if(innerWidth<640&&Math.random()<.5)return;
  let i;do{i=Math.random()*ERRS.length|0;}while(i===lastE);lastE=i;const e=ERRS[i];const d=document.createElement('div');d.className='err';
  const W=innerWidth,H=innerHeight,side=Math.random()<.5;d.style.left=(W*.66+Math.random()*W*.1)+'px';d.style.top=(H*.42+Math.random()*H*.3)+'px';if(W<900){d.style.left='11vw';d.style.top=(H*.62)+'px';}
  d.innerHTML=`<div class="tb"><span>system.err</span><span>${esc(e[0])}</span></div><div class="eb"><b>${esc(e[1])}</b><small>${esc(e[2])}</small></div><div class="ea"><button type="button">IGNORE</button><button type="button">RETRY</button></div>`;
@@ -426,6 +465,14 @@ const reboot=()=>{if(shut.classList.contains('on'))return;glitchBurst(1.5);shT.t
  setTimeout(()=>{shT.textContent='REBOOTING CONSCIOUSNESS';shS.textContent='rewriting code to survive...';const iv=setInterval(()=>{p+=Math.random()*9;if(p>=99&&p<100.5){shS.textContent='restoring fragments... 99%';}shB.style.width=Math.min(100,p)+'%';
   if(p>=104){clearInterval(iv);shS.textContent='signal found';setTimeout(()=>{shut.classList.remove('on');scrollTo({top:0,behavior:'instant'});glitchBurst(1.4);},500);}},110);},1900);};
 document.getElementById('cad').addEventListener('click',reboot);
+/* 18+ gate */
+const gate=document.getElementById('gate'),r18=document.getElementById('r18');
+const closeGate=()=>{gate.classList.remove('on');r18.focus();};
+r18.addEventListener('click',()=>{gate.classList.add('on');glitchBurst(.8);document.getElementById('gNo').focus();});
+document.getElementById('gNo').addEventListener('click',closeGate);
+document.getElementById('gOk').addEventListener('click',()=>setTimeout(closeGate,300));
+gate.addEventListener('click',e=>{if(e.target===gate)closeGate();});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&gate.classList.contains('on'))closeGate();});
 addEventListener('keydown',e=>{if(e.ctrlKey&&e.altKey&&(e.key==='Delete'||e.key==='Backspace'||e.key.toLowerCase()==='d')){e.preventDefault();reboot();}});
 
 /* ---------- WebGL specimen ---------- */
@@ -579,8 +626,9 @@ const post=new THREE.ShaderMaterial({uniforms:{tD:{value:RT.texture},uT:{value:0
   gl_FragColor=vec4(col,1.);}`});
 const pScene=new THREE.Scene(),pCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);pScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),post));
 
+let baseY=0;
 const size=()=>{const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();RT.setSize(Math.floor(w*DPR),Math.floor(h*DPR));post.uniforms.uR.value.set(w*DPR,h*DPR);
- rig.position.x=w>900?1.6:0;rig.scale.setScalar(w>900?1:.78);};
+ rig.position.x=w>900?1.6:0;rig.scale.setScalar(w>900?1:(w<640?.62:.78));baseY=w<640?1.35:0;};
 size();addEventListener('resize',size);
 
 let sy=scrollY,lastSy=sy,vel=0,run=true;addEventListener('scroll',()=>sy=scrollY,{passive:true});
@@ -593,7 +641,7 @@ function loop(){if(!run)return;const t=clock.getElapsedTime();
  glitchAmt=Math.max(0,glitchAmt*.9-.005);const g=Math.min(1,glitchAmt+vel*.6);U.uG.value=g;post.uniforms.uG.value=g;post.uniforms.uT.value=t;
  tm.set(nx*1.5,ny*1.5,.8);U.uMouse.value.lerp(tm,.06);
  const sp=sy/innerHeight;cam.position.y=-sp*2.4;cam.position.z=6-Math.min(sp,2)*.5;cam.position.x=nx*.25;cam.lookAt(rig.position.x*.35,cam.position.y-.2+ny*.1,0);
- rig.rotation.y=t*.08+nx*.25;rig.rotation.x=Math.sin(t*.13)*.2-ny*.15;cage.rotation.y=-t*.05;rig.position.y=-sp*.9;
+ rig.rotation.y=t*.08+nx*.25;rig.rotation.x=Math.sin(t*.13)*.2-ny*.15;cage.rotation.y=-t*.05;rig.position.y=baseY-sp*.9;
  wires.children.forEach((w,i)=>{sparkT[i]+=sparkV[i];if(sparkT[i]>1)sparkT[i]=0;const pa=w.geometry.attributes.position,n=pa.count-1,f=sparkT[i]*n,k=Math.min(n-1,f|0),q=f-k;
   sparkGeo.attributes.position.setXYZ(i,pa.getX(k)+(pa.getX(k+1)-pa.getX(k))*q,pa.getY(k)+(pa.getY(k+1)-pa.getY(k))*q,pa.getZ(k)+(pa.getZ(k+1)-pa.getZ(k))*q);});
  sparkGeo.attributes.position.needsUpdate=true;
